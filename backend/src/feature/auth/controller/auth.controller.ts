@@ -1,33 +1,26 @@
-// import { Controller } from '@nestjs/common';
 import { Controller } from '@nestjs/common/decorators/core/controller.decorator';
 import { ApiTags } from '@nestjs/swagger';
 import { Endpoint } from '../../../shared/decorator/endpoint.decorator';
 import { HttpMethod } from '../../../shared/enums/http-method.enum';
 import { Paths } from '../../../shared/enums/path.enums';
 import { Body, HttpStatus, Res, UseGuards } from '@nestjs/common';
-import UserPostSchema from '../../../shared/schema/user-post.schema';
 import { UserModel } from '../../../shared/model/user.model';
 import type { ApiResponse } from '../../../shared/types/api-response.type';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { AuthService } from '../service/auth.service';
 import AuthLoginSchema from '../../../shared/schema/auth-login.schema';
 import { TokensModel } from '../../../shared/model/token.model';
 import { LocalAuthGuard } from '../guard/local-auth.guard';
 import { JwtAuthGuard } from '../guard/jwt-auth.guard';
 import { CurrentUser } from '../../../shared/decorator/currentUser.decorator';
-import type { JwtPayload } from '../../../shared/types/jwt-payload';
+
+import UserPostSchema from '../../../shared/schema/user-post.schema';
+import { JwtPayloadModel } from '../../../shared/model/jwt-payload.model';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    // private readonly loggerService: LoggerService,
-  ) {}
-  //signUp
-  //signIn
-  //verifyUser
-  //resetPassword
+  constructor(private readonly authService: AuthService) {}
 
   @Endpoint({
     method: HttpMethod.POST,
@@ -64,10 +57,8 @@ export class AuthController {
     responseSchema: UserModel,
     description: 'Retrieves the currently authenticated user information',
   })
-  async authMe(@Res() res: Response, @CurrentUser() user: JwtPayload) {
+  async authMe(@Res() res: Response, @CurrentUser() user: JwtPayloadModel) {
     const responseObject = await this.authService.getMe(user.email);
     return res.send(responseObject);
   }
 }
-
-//błędy posprawdzać obsługa błedów-

@@ -8,8 +8,7 @@ export class UserRepository extends Repository<UserEntity> {
   constructor(dataSource: DataSource) {
     super(UserEntity, dataSource.createEntityManager());
   }
-  // selectByUuid
-  //select
+
   selectByEmail(
     email: string,
     selectPassword = false,
