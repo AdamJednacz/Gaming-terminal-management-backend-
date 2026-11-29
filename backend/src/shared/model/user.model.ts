@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { UserRole } from '../enums/users-role.enum';
 
 import { UserEntity } from '../../entities/user.entity';
+
 export class UserModel {
   @ApiProperty({
     example: 'bc3b02a2-72a4-401b-bded-2b4f43be926b',
@@ -36,6 +37,9 @@ export class UserModel {
     example: true,
   })
   termsOfService: boolean;
+
+  @ApiProperty({ example: 1, nullable: true })
+  organizationId: number | null;
   constructor(model: UserModel) {
     Object.assign(this, model);
   }
@@ -50,6 +54,7 @@ export class UserModel {
       lastName: entity.lastName,
       role: entity.role,
       termsOfService: entity.termsOfService,
+      organizationId: entity.organizationId || null,
     });
   }
 }

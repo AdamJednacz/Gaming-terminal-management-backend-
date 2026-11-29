@@ -4,8 +4,15 @@ import { AuthModule } from './feature/auth/auth.module';
 import { UserModule } from './feature/user/user.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { OrganizationModule } from './feature/organization/organization.module';
+import { OrganizationMembersModule } from './feature/organization-members/organization-members.module';
 
-const FEATURES = [AuthModule, UserModule];
+const FEATURES = [
+  AuthModule,
+  UserModule,
+  OrganizationModule,
+  OrganizationMembersModule,
+];
 
 @Module({
   imports: [
