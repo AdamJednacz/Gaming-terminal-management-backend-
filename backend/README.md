@@ -1,98 +1,157 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# GTMS – Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for **GTMS (Gaming Terminal Management System)**, a multi-tenant application for companies that operate gaming terminals. Each organization manages its own locations, terminals, technicians and incidents, and one company never sees another company's data.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Built with **NestJS**, **TypeORM** and **PostgreSQL**.
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Features
 
-## Project setup
+- **Authentication**: sign-up with a role (Admin or Technician), sign-in with JWT, protected endpoints.
+- **Organizations (multi-tenancy)**: an Admin creates their company (name and NIP) after signing up. Every request is scoped to the user's organization, taken from the token and never from the request body.
+- **Role-based access control**: `@Roles()` decorator with a roles guard, and an organization admin guard for actions that change the organization.
+- **Validation**: request bodies validated with `class-validator` (e.g. NIP must have exactly 10 digits, unique name and NIP).
+- **API documentation**: interactive Swagger (OpenAPI) docs generated from the code.
 
-```bash
-$ npm install
+### Roles
+
+| Role           | Can do                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Admin**      | Owns the organization: creates and edits it, manages members, locations and terminals                                     |
+| **Operator**   | Monitors the terminal fleet of their organization: dashboard, terminal statuses and events, reports and assigns incidents |
+| **Technician** | Works on the terminals and incidents of the organization they were added to                                               |
+
+Operators and technicians are members of an organization and are added by its Admin.
+
+---
+
+## Tech stack
+
+- NestJS
+- TypeORM with PostgreSQL
+- Passport JWT
+- class-validator / class-transformer
+- Swagger (`@nestjs/swagger`)
+- Docker Compose for the database
+
+---
+
+## Multi-tenant data model
+
+```
+organizations                         users
+─────────────────────────             ─────────────────────────────
+id │ name │ nip │ admin_uuid ───────► uuid │ email │ role │ organization_id
+                                       (admin / owner)        │
+     ▲                                                        │
+     └──────────── members (operators, technicians) ──────────┘
 ```
 
-## Compile and run the project
+- `organizations.admin_uuid` links the organization to its owner (one Admin ↔ one organization, `OneToOne`).
+- `users.organization_id` links members (operators and technicians) to their organization.
+- The Admin is the owner, not a member, so they cannot remove themselves from the organization.
 
-```bash
-# development
-$ npm run start
+### Access rules
 
-# watch mode
-$ npm run start:dev
+| Guard          | Checks                                                                 |
+| -------------- | ---------------------------------------------------------------------- |
+| `JwtAuthGuard` | A valid Bearer token is present (`401` otherwise)                      |
+| `RoleGuard`    | The user has one of the roles required by `@Roles()` (`403` otherwise) |
+| `AdminGuard`   | The current user is the admin of the organization in the URL           |
 
-# production mode
-$ npm run start:prod
+A resource that belongs to another organization returns `404`, so its existence is not revealed.
+
+---
+
+## Project structure
+
+```
+src/
+├── entities/            # TypeORM entities (User, Organization, ...)
+├── feature/
+│   ├── auth/            # sign-up, sign-in, JWT strategy and guard
+│   ├── user/            # users and the user repository
+│   └── organization/    # organization controller, service, repository
+└── shared/
+    ├── decorator/       # @Endpoint, @CurrentUser, @Roles
+    ├── guard/           # role and admin guards
+    ├── model/           # response models (UserModel, OrganizationModel, ...)
+    ├── schema/          # request bodies (*PostSchema, *PatchSchema)
+    ├── enums/           # roles, paths, HTTP methods
+    └── types/
 ```
 
-## Run tests
+Conventions:
+
+- **Entities** map database tables; **models** are what the API returns (`Model.fromEntity()`), so sensitive fields such as passwords never leave the server.
+- **Schemas** describe and validate request bodies. A `PatchSchema` is a `PartialType` of its `PostSchema`.
+- Every endpoint has a unique path.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 20+
+- Docker Desktop
+
+### 1. Start the database
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d
 ```
 
-## Deployment
+### 2. Configure the environment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Create a `.env` file in the project root:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+DB_NAME=gtms
+JWT_SECRET=change-me
+```
+
+### 3. Install and run
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm install
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The API runs on `http://localhost:3000`, and the Swagger UI is available at `http://localhost:3000/api`.
 
-## Resources
+In development, TypeORM `synchronize` creates the tables automatically. To reset the database:
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+docker compose down -v
+docker compose up -d
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+---
 
-## Support
+## Project status
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- [x] Authentication (sign-up, sign-in, JWT, roles)
+- [x] Organizations (create, read, edit, admin guard)
+- [ ] Members (add operators and technicians, change role, remove)
+- [ ] Locations
+- [ ] Terminals
+- [ ] Terminal details (events, telemetry, heartbeat)
+- [ ] Incidents
+- [ ] Dashboard statistics
+- [ ] Notifications
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Related
 
-## License
+The React frontend lives on the `frontend` branch.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Author
+
+Adam Jednacz
