@@ -9,11 +9,11 @@ import { UserModel } from '../../../shared/model/user.model';
 import { CryptoService } from '../../../shared/service/crypto.service';
 import { UserRepository } from '../../user/user.repository';
 import { AuthInput } from '../../../shared/types/auth-input.type';
-
 import { AuthResult } from '../../../shared/types/auth-result.type';
 import { selectOrThrow } from '../../../shared/utils/select-or-throw';
 import { JwtService } from '@nestjs/jwt';
 import { SignInData } from '../../../shared/types/sign-in.type';
+import { CurrentUserModel } from '../../../shared/model/current-user.model';
 
 @Injectable()
 export class AuthService {
@@ -65,16 +65,30 @@ export class AuthService {
     return UserModel.fromEntity(user);
   }
 
+  async generateAccessToken(user: UserModel): Promise<string> {
+    const accessToken = await this.jwtService.signAsync({
+      uuid: user.uuid,
+      email: user.email,
+      role: user.role,
+      organizationId: user.organizationId,
+    });
+    return accessToken;
+  }
+  async refreshToken(currentUser: CurrentUserModel): Promise<AuthResult> {
+    const user = await selectOrThrow(
+      this.userRepository.findOne({
+        where: { uuid: currentUser.uuid },
+      }),
+      new UnauthorizedException(),
+    );
+    const accessToken = await this.generateAccessToken(
+      UserModel.fromEntity(user),
+    );
+    return { accessToken };
+  }
   async signIn(signInData: SignInData): Promise<AuthResult> {
     const currentUser = await this.validateUser(signInData);
-    const tokenPayload = {
-      email: currentUser.email,
-      uuid: currentUser.uuid,
-      role: currentUser.role,
-      organizationId: currentUser.organizationId,
-    };
-
-    const accessToken = await this.jwtService.signAsync(tokenPayload);
+    const accessToken = await this.generateAccessToken(currentUser);
 
     return { accessToken };
   }

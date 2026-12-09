@@ -16,6 +16,7 @@ import { CurrentUser } from '../../../shared/decorator/currentUser.decorator';
 
 import UserPostSchema from '../../../shared/schema/user-post.schema';
 import { JwtPayloadModel } from '../../../shared/model/jwt-payload.model';
+import { CurrentUserModel } from '../../../shared/model/current-user.model';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -59,6 +60,21 @@ export class AuthController {
   })
   async authMe(@Res() res: Response, @CurrentUser() user: JwtPayloadModel) {
     const responseObject = await this.authService.getMe(user.email);
+    return res.send(responseObject);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Endpoint({
+    method: HttpMethod.POST,
+    path: Paths.AUTH_REFRESH_TOKEN,
+    responseSchema: TokensModel,
+    description: 'Returns a new access token with current user data',
+  })
+  async refreshToken(
+    @Res() res: Response,
+    @CurrentUser() user: CurrentUserModel,
+  ): ApiResponse<TokensModel> {
+    const responseObject = await this.authService.refreshToken(user);
     return res.send(responseObject);
   }
 }

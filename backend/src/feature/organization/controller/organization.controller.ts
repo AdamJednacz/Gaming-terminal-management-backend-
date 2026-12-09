@@ -24,12 +24,13 @@ import { Roles } from '../../../shared/decorator/userRole.decorator';
 import { RoleGuard } from '../../../shared/guard/role/role.guard';
 import { OrganizationPatchSchema } from '../../../shared/schema/organization-patch.schema';
 import { AdminGuard } from '../../../shared/guard/admin/admin.guard';
+import { OrganizationMemberGuard } from '../../../shared/guard/organizationMember/organization-member.guard';
 
 @UseGuards(JwtAuthGuard, RoleGuard)
 @Controller('organization')
 export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
-
+  @UseGuards(OrganizationMemberGuard)
   @Endpoint({
     method: HttpMethod.GET,
     path: Paths.ORGANIZATION_GET,
@@ -38,7 +39,7 @@ export class OrganizationController {
   })
   async getOrganizationData(
     @Res() res: Response,
-    @Param('id') id: number,
+    @Param('id', ParseIntPipe) id: number,
   ): ApiResponse<OrganizationModel> {
     const responseObject = await this.organizationService.getOrganization(id);
     return res.send(responseObject);

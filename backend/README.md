@@ -148,10 +148,6 @@ docker compose up -d
 
 ---
 
-## Related
-
-The React frontend lives on the `frontend` branch.
-
 ## Author
 
 Adam Jednacz
