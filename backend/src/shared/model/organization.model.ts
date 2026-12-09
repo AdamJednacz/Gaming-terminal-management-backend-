@@ -12,6 +12,7 @@ export class OrganizationModel {
 
   @ApiProperty({ example: '1234567890' })
   nip: string;
+
   @ApiProperty({
     type: () => UserModel,
     example: {

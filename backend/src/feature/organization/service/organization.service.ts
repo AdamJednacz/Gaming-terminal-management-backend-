@@ -11,12 +11,14 @@ import { UserRepository } from '../../user/user.repository';
 import { OrganizationPatchSchema } from '../../../shared/schema/organization-patch.schema';
 import { selectOrThrow } from '../../../shared/utils/select-or-throw';
 import { Not } from 'typeorm';
+import { OrganizationCodeService } from './organization-code.service';
 
 @Injectable()
 export class OrganizationService {
   constructor(
     private readonly organizationRepository: OrganizationRepository,
     private readonly userRepository: UserRepository,
+    private readonly organizationCodeService: OrganizationCodeService,
   ) {}
   async getOrganization(organizationId: number): Promise<OrganizationModel> {
     const organization = await selectOrThrow(
@@ -59,8 +61,16 @@ export class OrganizationService {
         name: payload.name,
         nip: payload.nip,
         admin: user,
+        organizationCode:
+          await this.organizationCodeService.generateUniqueCode(),
+        organizationCodeExpiresAt: this.organizationCodeService.newExpiryDate(),
       }),
     );
+    await this.userRepository.update(
+      { uuid: user.uuid },
+      { organizationId: savedEntity.id },
+    );
+
     return OrganizationModel.fromEntity(savedEntity);
   }
 
