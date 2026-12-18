@@ -7,10 +7,9 @@ import {
 import { randomInt } from 'crypto';
 import { OrganizationRepository } from '../repository/organization.repository';
 import { CurrentUserModel } from '../../../shared/model/current-user.model';
-import { UserRepository } from '../../user/user.repository';
 import { selectOrThrow } from '../../../shared/utils/select-or-throw';
 import { OrganizationCodeModel } from '../../../shared/model/organization-code.model';
-import { AuthService } from '../../auth/service/auth.service';
+import { OrganizationMemberRepository } from '../../organization-members/repository/organization-members.repository';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ORGANIZATION_CODE_TTL_MS = 3 * 60 * 1000;
@@ -19,8 +18,7 @@ export const ORGANIZATION_CODE_TTL_MS = 3 * 60 * 1000;
 export class OrganizationCodeService {
   constructor(
     private readonly organizationRepository: OrganizationRepository,
-    private readonly userRepository: UserRepository,
-    private readonly authService: AuthService,
+    private readonly organizationMemberRepository: OrganizationMemberRepository,
   ) {}
 
   async generateUniqueCode(): Promise<string> {
@@ -87,24 +85,30 @@ export class OrganizationCodeService {
       expiresAt: organization.organizationCodeExpiresAt,
     };
   }
-  async acceptCode(payload: string, currentUser: CurrentUserModel) {
-    const organization = await this.organizationRepository.findOne({
-      where: { organizationCode: payload },
-    });
-
-    if (!organization) {
-      throw new NotFoundException('Organization not found');
-    }
-    if (currentUser.organizationId) {
+  async acceptCode(code: string, currentUser: CurrentUserModel): Promise<void> {
+    if (
+      await this.organizationMemberRepository.hasMembership(currentUser.uuid)
+    ) {
       throw new ConflictException('User already belongs to an organization');
     }
-    if (await this.isOrganizationCodeExpired(organization.id)) {
-      throw new NotFoundException('Organization code expired');
+
+    const organization = await selectOrThrow(
+      this.organizationRepository.findOne({
+        where: { organizationCode: code },
+        select: { id: true, organizationCodeExpiresAt: true },
+      }),
+      new NotFoundException('Invalid organization code'),
+    );
+
+    if (this.isExpired(organization.organizationCodeExpiresAt)) {
+      throw new NotFoundException('Invalid organization code');
     }
 
-    await this.userRepository.update(
-      { uuid: currentUser.uuid },
-      { organizationId: organization.id },
+    await this.organizationMemberRepository.save(
+      this.organizationMemberRepository.create({
+        organizationId: organization.id,
+        userUuid: currentUser.uuid,
+      }),
     );
   }
 }

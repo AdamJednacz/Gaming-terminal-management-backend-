@@ -12,11 +12,13 @@ import { OrganizationPatchSchema } from '../../../shared/schema/organization-pat
 import { selectOrThrow } from '../../../shared/utils/select-or-throw';
 import { Not } from 'typeorm';
 import { OrganizationCodeService } from './organization-code.service';
+import { OrganizationMemberRepository } from '../../organization-members/repository/organization-members.repository';
 
 @Injectable()
 export class OrganizationService {
   constructor(
     private readonly organizationRepository: OrganizationRepository,
+    private readonly organizationMemberRepository: OrganizationMemberRepository,
     private readonly userRepository: UserRepository,
     private readonly organizationCodeService: OrganizationCodeService,
   ) {}
@@ -24,7 +26,7 @@ export class OrganizationService {
     const organization = await selectOrThrow(
       this.organizationRepository.findOne({
         where: { id: organizationId },
-        relations: { admin: true, users: true },
+        relations: { admin: true, members: { user: true } },
       }),
       new NotFoundException('Organization not found'),
     );
@@ -66,9 +68,11 @@ export class OrganizationService {
         organizationCodeExpiresAt: this.organizationCodeService.newExpiryDate(),
       }),
     );
-    await this.userRepository.update(
-      { uuid: user.uuid },
-      { organizationId: savedEntity.id },
+    await this.organizationMemberRepository.save(
+      this.organizationMemberRepository.create({
+        organizationId: savedEntity.id,
+        userUuid: user.uuid,
+      }),
     );
 
     return OrganizationModel.fromEntity(savedEntity);

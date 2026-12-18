@@ -2,7 +2,6 @@ import { Controller } from '@nestjs/common/decorators/core/controller.decorator'
 import { ApiTags } from '@nestjs/swagger';
 import { Endpoint } from '../../../shared/decorator/endpoint.decorator';
 import { HttpMethod } from '../../../shared/enums/http-method.enum';
-import { Paths } from '../../../shared/enums/path.enums';
 import { Body, HttpStatus, Res, UseGuards } from '@nestjs/common';
 import { UserModel } from '../../../shared/model/user.model';
 import type { ApiResponse } from '../../../shared/types/api-response.type';
@@ -25,7 +24,7 @@ export class AuthController {
 
   @Endpoint({
     method: HttpMethod.POST,
-    path: Paths.SIGN_UP,
+    path: 'sign_up',
     httpCode: HttpStatus.CREATED,
     bodySchema: UserPostSchema,
     responseSchema: UserModel,
@@ -41,7 +40,7 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Endpoint({
     method: HttpMethod.POST,
-    path: Paths.SIGN_IN,
+    path: 'sign_in',
     bodySchema: AuthLoginSchema,
     responseSchema: TokensModel,
     description: 'Authenticates a user and returns access and refresh tokens',
@@ -54,7 +53,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Endpoint({
     method: HttpMethod.GET,
-    path: Paths.AUTH_ME,
+    path: 'me',
     responseSchema: UserModel,
     description: 'Retrieves the currently authenticated user information',
   })
@@ -66,7 +65,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Endpoint({
     method: HttpMethod.POST,
-    path: Paths.AUTH_REFRESH_TOKEN,
+    path: 'refresh_token',
     responseSchema: TokensModel,
     description: 'Returns a new access token with current user data',
   })
