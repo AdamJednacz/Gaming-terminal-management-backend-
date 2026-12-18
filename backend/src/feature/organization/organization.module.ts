@@ -10,6 +10,7 @@ import { OrganizationCodeService } from './service/organization-code.service';
 import { OrganizationCodeController } from './controller/organization-code.controller';
 import { AuthService } from '../auth/service/auth.service';
 import { CryptoService } from '../../shared/service/crypto.service';
+import { OrganizationMemberRepository } from '../organization-members/repository/organization-members.repository';
 
 @Module({
   imports: [TypeOrmModule.forFeature([OrganizationEntity])],
@@ -20,6 +21,7 @@ import { CryptoService } from '../../shared/service/crypto.service';
     OrganizationCodeService,
     AuthService,
     CryptoService,
+    OrganizationMemberRepository,
   ],
   controllers: [OrganizationController, OrganizationCodeController],
 })

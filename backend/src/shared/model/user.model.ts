@@ -54,7 +54,7 @@ export class UserModel {
       lastName: entity.lastName,
       role: entity.role,
       termsOfService: entity.termsOfService,
-      organizationId: entity.organizationId || null,
+      organizationId: entity.membership?.organizationId ?? null,
     });
   }
 }

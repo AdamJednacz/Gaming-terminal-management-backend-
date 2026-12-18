@@ -9,9 +9,7 @@ import {
 } from '@nestjs/common';
 import { HttpMethod } from '../../../shared/enums/http-method.enum';
 import { Endpoint } from '../../../shared/decorator/endpoint.decorator';
-import { Paths } from '../../../shared/enums/path.enums';
 import type { Response } from 'express';
-
 import { OrganizationModel } from '../../../shared/model/organization.model';
 import type { ApiResponse } from '../../../shared/types/api-response.type';
 import { OrganizationService } from '../service/organization.service';
@@ -33,7 +31,7 @@ export class OrganizationController {
   @UseGuards(OrganizationMemberGuard)
   @Endpoint({
     method: HttpMethod.GET,
-    path: Paths.ORGANIZATION_GET,
+    path: ':id',
     responseSchema: OrganizationModel,
     description: 'GET organization data',
   })
@@ -48,7 +46,7 @@ export class OrganizationController {
   @Roles(UserRole.ADMIN)
   @Endpoint({
     method: HttpMethod.POST,
-    path: Paths.ORGANIZATION_CREATE,
+    path: 'create',
     httpCode: HttpStatus.CREATED,
     bodySchema: OrganizationPostSchema,
     responseSchema: OrganizationModel,
@@ -69,7 +67,7 @@ export class OrganizationController {
   @UseGuards(AdminGuard)
   @Endpoint({
     method: HttpMethod.PATCH,
-    path: Paths.ORGANIZATION_PATCH,
+    path: 'update/:id',
     bodySchema: OrganizationPatchSchema,
     responseSchema: OrganizationModel,
     description: 'Edit organization',

@@ -4,13 +4,13 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { OrganizationRepository } from '../../../feature/organization/repository/organization.repository';
 import { CurrentUserModel } from '../../model/current-user.model';
+import { OrganizationMemberRepository } from '../../../feature/organization-members/repository/organization-members.repository';
 
 @Injectable()
 export class OrganizationMemberGuard implements CanActivate {
   constructor(
-    private readonly organizationRepository: OrganizationRepository,
+    private readonly organizationMembersRepository: OrganizationMemberRepository,
   ) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
@@ -18,7 +18,7 @@ export class OrganizationMemberGuard implements CanActivate {
       .getRequest<{ user: CurrentUserModel; params: { id: number } }>();
     const organizationId = request.params.id;
     const userUuid = request.user.uuid;
-    const isMember = await this.organizationRepository.isMember(
+    const isMember = await this.organizationMembersRepository.isMember(
       Number(organizationId),
       userUuid,
     );
